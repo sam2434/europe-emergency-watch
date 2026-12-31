@@ -54,6 +54,19 @@ a{color:#8bbaff}
 <button type="submit" id="loginButton">Accedi</button>
 </form>
 <div id="message"></div>
+  <p>
+  <a href="#" id="forgotPassword">Password dimenticata?</a>
+</p>
+
+<div id="recoveryPanel" style="display:none;">
+  <h3>Imposta nuova password</h3>
+  <input id="newPassword" type="password"
+         placeholder="Nuova password">
+  <input id="confirmPassword" type="password"
+         placeholder="Conferma nuova password">
+  <button id="savePassword">Salva nuova password</button>
+  <p id="recoveryMessage"></p>
+</div>
 </section>
 
 <section id="dashboard">
@@ -278,10 +291,88 @@ el("search").addEventListener("input", renderCameras);
 el("statusFilter").addEventListener("change", renderCameras);
 el("refreshButton").addEventListener("click", loadCameras);
 
-db.auth.getSession().then(({ data }) => {
-  if (data.session) showDashboard();
-});
-</script>
 
-</body>
-</html>
+el("forgotPassword").addEventListener("click", async event => {
+  event.preventDefault();
+
+  const email = el("email").value.trim();
+
+  if (!email) {
+    el("message").textContent =
+      "Inserisci prima la tua email.";
+    el("email").focus();
+    return;
+  }
+
+  el("message").textContent = "Invio email di recupero...";
+
+  const { error } = await db.auth.resetPasswordForEmail(email, {
+    redirectTo:
+      "https://sam2434.github.io/europe-emergency-watch/admin.html"
+  });
+
+  el("message").textContent = error
+    ? "Errore: " + error.message
+    : "Email inviata! Controlla la tua casella di posta.";
+});
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "PASSWORD_RECOVERY") {
+    el("loginPanel").style.display = "block";
+    el("dashboard").style.display = "none";
+    el("loginForm").style.display = "none";
+    el("recoveryPanel").style.display = "block";
+    el("message").textContent = "";
+  }
+});
+
+el("savePassword").addEventListener("click", async () => {
+  const password = el("newPassword").value;
+  const confirmation = el("confirmPassword").value;
+
+  if (password.length < 8) {
+    el("recoveryMessage").textContent =
+      "La password deve contenere almeno 8 caratteri.";
+    return;
+  }
+
+  if (password !== confirmation) {
+    el("recoveryMessage").textContent =
+      "Le password non coincidono.";
+    return;
+  }
+
+  el("savePassword").disabled = true;
+
+  const { error } = await db.auth.updateUser({
+    password: password
+  });
+
+  el("savePassword").disabled = false;
+
+  if (error) {
+    el("recoveryMessage").textContent =
+      "Errore: " + error.message;
+    return;
+  }
+
+  el("recoveryMessage").textContent =
+    "Password aggiornata! Ora puoi accedere.";
+
+  await db.auth.signOut();
+  el("recoveryPanel").style.display = "none";
+  el("loginForm").style.display = "flex";
+});
+
+db.auth.getSession().then(({ data }) => {
+  const isRecovery = window.location.hash.includes("type=recovery");
+
+  if (isRecovery) {
+    el("loginPanel").style.display = "block";
+    el("dashboard").style.display = "none";
+    el("loginForm").style.display = "none";
+    el("recoveryPanel").style.display = "block";
+  } else if (data.session) {
+    showDashboard();
+  }
+});
