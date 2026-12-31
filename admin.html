@@ -1,0 +1,287 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amministrazione - Europe Emergency Watch</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf4ff;font-family:Arial,sans-serif}
+header{padding:22px;background:#111e31;border-bottom:1px solid #293950}
+main{max-width:1100px;margin:30px auto;padding:0 16px}
+h1{font-size:23px;margin:0}
+h2{font-size:19px}
+.panel{background:#142137;padding:20px;border:1px solid #293950;border-radius:12px;margin-bottom:20px}
+input,select,button{padding:12px;border-radius:8px;border:1px solid #34445c;font-size:15px}
+input,select{background:#0b1525;color:white}
+button{background:#2878e5;color:white;border:0;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:default}
+.approve{background:#16865b}
+.reject{background:#b94747}
+.secondary{background:#43536b}
+.form{display:flex;gap:10px;flex-wrap:wrap}
+.form input{flex:1;min-width:180px}
+#dashboard{display:none}
+#message{margin-top:12px;color:#ffd18a}
+.stats{color:#aabbd0;margin:18px 0}
+.camera{padding:17px 0;border-top:1px solid #34445c;display:flex;justify-content:space-between;gap:15px;align-items:center}
+.camera-info{min-width:0}
+.camera-name{font-weight:bold;font-size:16px}
+.meta{color:#aabbd0;font-size:13px;margin-top:5px}
+.status{display:inline-block;margin-top:8px;font-size:12px;padding:4px 9px;border:1px solid #52647e;border-radius:20px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+a{color:#8bbaff}
+@media(max-width:650px){.camera{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Europe Emergency Watch</h1>
+<div>Centro amministrativo webcam</div>
+</header>
+
+<main>
+
+<section class="panel" id="loginPanel">
+<h2>Accesso amministratore</h2>
+<p>Accedi con l'account creato in Supabase Authentication.</p>
+<form id="loginForm" class="form">
+<input id="email" type="email" placeholder="Email" required>
+<input id="password" type="password" placeholder="Password" required>
+<button type="submit" id="loginButton">Accedi</button>
+</form>
+<div id="message"></div>
+</section>
+
+<section id="dashboard">
+<div class="panel">
+<div class="form">
+<div style="flex:1">
+<h2>Gestione webcam</h2>
+<div id="signedIn" class="meta"></div>
+</div>
+<button id="logoutButton" class="secondary">Esci</button>
+</div>
+
+<div class="stats" id="stats">Caricamento...</div>
+
+<div class="form">
+<input id="search" type="search" placeholder="Cerca webcam o città">
+<select id="statusFilter">
+<option value="pending">In attesa</option>
+<option value="authorized">Autorizzate</option>
+<option value="rejected">Rifiutate</option>
+<option value="">Tutte</option>
+</select>
+<button id="refreshButton" class="secondary">Aggiorna</button>
+</div>
+
+<p id="listMessage" class="meta"></p>
+<div id="cameraList"></div>
+</div>
+</section>
+
+</main>
+
+<script>
+const SUPABASE_URL = "https://qynwtcsszkmqugryzjxd.supabase.co";
+
+// Usa la stessa chiave sb_publishable_... già presente in js/app.js
+const SUPABASE_KEY = "sb_publishable_mEc2z-88rzuhDTx63oD9uw_3OyDiNC8";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let cameras = [];
+
+const el = id => document.getElementById(id);
+
+async function loadCameras() {
+  el("listMessage").textContent = "Caricamento webcam...";
+
+  const { data, error } = await db
+    .from("cameras")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+
+  if (error) {
+    el("listMessage").textContent =
+      "Errore: " + error.message;
+    return;
+  }
+
+  cameras = data || [];
+  updateStats();
+  renderCameras();
+}
+
+function updateStats() {
+  const pending = cameras.filter(c => c.authorization_status === "pending").length;
+  const authorized = cameras.filter(c => c.authorization_status === "authorized").length;
+  const rejected = cameras.filter(c => c.authorization_status === "rejected").length;
+
+  el("stats").textContent =
+    cameras.length + " webcam totali · " +
+    pending + " in attesa · " +
+    authorized + " autorizzate · " +
+    rejected + " rifiutate";
+}
+
+function renderCameras() {
+  const list = el("cameraList");
+  list.replaceChildren();
+
+  const term = el("search").value.toLowerCase().trim();
+  const status = el("statusFilter").value;
+
+  const filtered = cameras.filter(cam => {
+    const text = [
+      cam.name, cam.city, cam.country, cam.category
+    ].filter(Boolean).join(" ").toLowerCase();
+
+    return text.includes(term) &&
+      (!status || cam.authorization_status === status);
+  });
+
+  if (!filtered.length) {
+    el("listMessage").textContent =
+      "Nessuna webcam corrisponde ai filtri.";
+    return;
+  }
+
+  el("listMessage").textContent =
+    "Visualizzate " + filtered.length + " webcam.";
+
+  filtered.forEach(cam => {
+    const row = document.createElement("div");
+    row.className = "camera";
+
+    const info = document.createElement("div");
+    info.className = "camera-info";
+
+    const name = document.createElement("div");
+    name.className = "camera-name";
+    name.textContent = cam.name || "Webcam senza nome";
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = [
+      cam.city, cam.country, cam.category, cam.source
+    ].filter(Boolean).join(" · ");
+
+    const state = document.createElement("div");
+    state.className = "status";
+    state.textContent =
+      cam.authorization_status === "authorized" ? "Autorizzata" :
+      cam.authorization_status === "rejected" ? "Rifiutata" :
+      "In attesa";
+
+    info.append(name, meta, state);
+
+    if (cam.source_url && /^https:\/\//i.test(cam.source_url)) {
+      const link = document.createElement("a");
+      link.href = cam.source_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Apri webcam originale";
+      link.style.display = "block";
+      link.style.marginTop = "8px";
+      info.append(link);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const approve = document.createElement("button");
+    approve.className = "approve";
+    approve.textContent = "Autorizza";
+    approve.disabled = cam.authorization_status === "authorized";
+    approve.onclick = () => changeStatus(cam.id, "authorized", approve);
+
+    const reject = document.createElement("button");
+    reject.className = "reject";
+    reject.textContent = "Rifiuta";
+    reject.disabled = cam.authorization_status === "rejected";
+    reject.onclick = () => changeStatus(cam.id, "rejected", reject);
+
+    actions.append(approve, reject);
+    row.append(info, actions);
+    list.append(row);
+  });
+}
+
+async function changeStatus(id, status, button) {
+  const action = status === "authorized" ? "autorizzare" : "rifiutare";
+
+  if (!confirm("Vuoi davvero " + action + " questa webcam? Verifica prima i permessi di utilizzo della fonte.")) {
+    return;
+  }
+
+  button.disabled = true;
+
+  const { error } = await db
+    .from("cameras")
+    .update({ authorization_status: status })
+    .eq("id", id);
+
+  if (error) {
+    alert("Errore: " + error.message);
+    button.disabled = false;
+    return;
+  }
+
+  await loadCameras();
+}
+
+el("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  el("loginButton").disabled = true;
+  el("message").textContent = "Accesso in corso...";
+
+  const { error } = await db.auth.signInWithPassword({
+    email: el("email").value.trim(),
+    password: el("password").value
+  });
+
+  el("loginButton").disabled = false;
+
+  if (error) {
+    el("message").textContent = "Accesso non riuscito: " + error.message;
+    return;
+  }
+
+  await showDashboard();
+});
+
+async function showDashboard() {
+  const { data: { user } } = await db.auth.getUser();
+
+  el("loginPanel").style.display = "none";
+  el("dashboard").style.display = "block";
+  el("signedIn").textContent = user ? user.email : "";
+
+  await loadCameras();
+}
+
+el("logoutButton").addEventListener("click", async () => {
+  await db.auth.signOut();
+  el("dashboard").style.display = "none";
+  el("loginPanel").style.display = "block";
+  el("password").value = "";
+});
+
+el("search").addEventListener("input", renderCameras);
+el("statusFilter").addEventListener("change", renderCameras);
+el("refreshButton").addEventListener("click", loadCameras);
+
+db.auth.getSession().then(({ data }) => {
+  if (data.session) showDashboard();
+});
+</script>
+
+</body>
+</html>
