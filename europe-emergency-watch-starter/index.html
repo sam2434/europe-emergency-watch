@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Europe Emergency Watch - pannello di monitoraggio webcam e segnalazioni.">
+  <title>Europe Emergency Watch</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">EW</span><span>EUROPE <b>EMERGENCY WATCH</b></span></a>
+    <div class="top-status"><span class="dot"></span> SISTEMA IN CONFIGURAZIONE</div>
+  </header>
+
+  <main class="shell">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">CENTRALE DI MONITORAGGIO · ITALIA & EUROPA</p>
+        <h1>Quadro operativo</h1>
+        <p class="muted">Catalogo webcam, rilevamenti e segnalazioni in un'unica schermata.</p>
+      </div>
+      <div class="updated">Pannello iniziale · <span id="today"></span></div>
+    </section>
+
+    <section class="stats" aria-label="Riepilogo">
+      <article class="stat"><span class="stat-icon fire">♨</span><div><strong id="fireCount">0</strong><span>Incendi / fumo</span></div></article>
+      <article class="stat"><span class="stat-icon ambulance">✚</span><div><strong id="medicalCount">0</strong><span>Mezzi sanitari</span></div></article>
+      <article class="stat"><span class="stat-icon firetruck">▰</span><div><strong id="firetruckCount">0</strong><span>Vigili del Fuoco</span></div></article>
+      <article class="stat"><span class="stat-icon other">◎</span><div><strong id="otherCount">0</strong><span>Altri soccorsi</span></div></article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel alerts-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">MONITORAGGIO</p><h2>Segnalazioni recenti</h2></div>
+          <span class="pill neutral" id="alertStatus">Nessun flusso collegato</span>
+        </div>
+        <div class="empty-state">
+          <div class="empty-symbol">⌁</div>
+          <h3>Nessuna segnalazione disponibile</h3>
+          <p>Le segnalazioni appariranno qui quando saranno collegate fonti autorizzate e un sistema di analisi.</p>
+        </div>
+      </article>
+
+      <article class="panel sources-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">FONTI</p><h2>Catalogo webcam</h2></div>
+          <span class="count" id="cameraCount">0 fonti</span>
+        </div>
+        <div class="filters">
+          <label>Paese
+            <select id="countryFilter"><option value="">Tutti i Paesi</option></select>
+          </label>
+          <label>Stato
+            <select id="statusFilter">
+              <option value="">Tutti</option>
+              <option value="authorized">Autorizzata</option>
+              <option value="pending">Da autorizzare</option>
+            </select>
+          </label>
+        </div>
+        <div id="cameraList" class="camera-list">
+          <div class="empty-small">Il catalogo è vuoto. Aggiungeremo le prime fonti dopo aver verificato accesso e condizioni d'uso.</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel map-panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">DISTRIBUZIONE GEOGRAFICA</p><h2>Mappa europea</h2></div>
+        <span class="pill neutral">In preparazione</span>
+      </div>
+      <div class="map-placeholder">
+        <div class="map-grid"></div>
+        <div class="map-message"><span class="map-pin">⌖</span><b>Mappa delle webcam</b><span>Le posizioni saranno visualizzate quando il catalogo conterrà coordinate verificate.</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>EUROPE EMERGENCY WATCH</span>
+      <span>Le rilevazioni automatiche sono indicatori visivi da verificare, non conferme di emergenze reali.</span>
+    </footer>
+  </main>
+  <script src="js/app.js"></script>
+</body>
+</html>
