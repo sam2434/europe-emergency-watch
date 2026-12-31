@@ -1,105 +1,40 @@
 
-const SUPABASE_URL = "https://qynwtcsszkmqugryzjxd.supabase.co";
-const SUPABASE_KEY = "sb_publishable_mEc2z-88rzuhDTx63oD9uw_3OyDiNC8";
+const skylineSeed = {
+  name: "Aprica - Corso Roma",
+  country: "Italy",
+  city: "Aprica (SO), Lombardia",
+  source: "SkylineWebcams",
+  source_url: "https://www.skylinewebcams.com/it/webcam/italia/lombardia/sondrio/aprica-centro.html",
+  image_url: "https://embed.skylinewebcams.com/img/5235.jpg",
+  authorization_status: "authorized"
+};
 
-const today = document.getElementById("today");
-today.textContent = new Intl.DateTimeFormat("it-IT", {
-  dateStyle: "medium"
-}).format(new Date());
+document.getElementById("today").textContent =
+  new Intl.DateTimeFormat("it-IT", {
+    dateStyle: "medium"
+  }).format(new Date());
 
-let allCameras = [];
-
-async function loadCameras() {
-  const list = document.getElementById("cameraList");
-
-  try {
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/cameras?select=*&order=created_at.desc`,
-      {
-        headers: {
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
-        }
-      }
-    );
-
-    if (!response.ok) throw new Error("Errore Supabase");
-
-    allCameras = await response.json();
-
-    document.getElementById("cameraCount").textContent =
-      `${allCameras.length} fonti`;
-
-    populateCountryFilter(allCameras);
-    renderCameras();
-  } catch (error) {
-    list.innerHTML =
-      '<div class="empty-small">Errore di collegamento al database.</div>';
-    console.error(error);
-  }
-}
-
-function populateCountryFilter(cameras) {
-  const select = document.getElementById("countryFilter");
-  select.innerHTML = '<option value="">Tutti i Paesi</option>';
-
-  [...new Set(cameras.map(c => c.country).filter(Boolean))]
-    .sort()
-    .forEach(country => {
-      const option = document.createElement("option");
-      option.value = country;
-      option.textContent = country;
-      select.appendChild(option);
-    });
-}
+const list = document.getElementById("cameraList");
+const count = document.getElementById("cameraCount");
 
 function renderCameras() {
-  const list = document.getElementById("cameraList");
-  const country = document.getElementById("countryFilter").value;
-  const status = document.getElementById("statusFilter").value;
+  const camera = skylineSeed;
 
-  const filtered = allCameras.filter(c =>
-    (!country || c.country === country) &&
-    (!status || c.authorization_status === status)
-  );
+  count.textContent = "1 webcam SkylineWebcams";
 
-  if (!filtered.length) {
-    list.innerHTML =
-      '<div class="empty-small">Nessuna webcam disponibile con questi filtri.</div>';
-    return;
-  }
-
-  list.replaceChildren();
-
-  filtered.forEach(camera => {
-    const row = document.createElement("div");
-    row.className = "camera-row";
-
-    const info = document.createElement("div");
-    const name = document.createElement("b");
-    name.textContent = camera.name;
-
-    const meta = document.createElement("small");
-    meta.textContent = [camera.city, camera.country]
-      .filter(Boolean).join(" · ");
-
-    info.append(name, meta);
-
-    const statusText = document.createElement("small");
-    statusText.textContent =
-      camera.authorization_status === "authorized"
-        ? "Accesso autorizzato"
-        : "Da autorizzare";
-
-    row.append(info, statusText);
-    list.append(row);
-  });
+  list.innerHTML = `
+    <article class="camera-row" style="display:block">
+      <a href="${camera.source_url}" target="_blank"
+         rel="noopener noreferrer">
+        <img src="${camera.image_url}"
+          alt="Webcam Aprica - Corso Roma"
+          style="width:100%;border-radius:8px;aspect-ratio:16/9;object-fit:cover">
+        <b>${camera.name}</b>
+      </a>
+      <small>${camera.city} · Italia</small>
+      <small>Fonte: SkylineWebcams</small>
+    </article>
+  `;
 }
 
-document.getElementById("countryFilter")
-  .addEventListener("change", renderCameras);
-
-document.getElementById("statusFilter")
-  .addEventListener("change", renderCameras);
-
-loadCameras();
+renderCameras();
